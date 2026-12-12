@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buon 30° Compleanno! - Missione: Chioma da Re</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+    <!-- Font Awesome per icone -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti per l'effetto festa -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- QRCode.js per generare il QR code reale -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            800: '#162848',
+                            900: '#0F1C36',
+                            950: '#091224',
+                        },
+                        gold: {
+                            300: '#F3D98B',
+                            400: '#E5BE53',
+                            500: '#D4AF37',
+                            600: '#B59124',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Stili personalizzati per il biglietto aereo e le perforazioni */
+        body {
+            background: radial-gradient(circle at top, #162848 0%, #091224 100%);
+            min-height: 100vh;
+        }
+
+        .ticket-shadow {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), 0 0 30px rgba(212, 175, 55, 0.15);
+        }
+
+        /* Effetto ritaglio semicircolare del biglietto */
+        .ticket-notch-top, .ticket-notch-bottom {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            background-color: #0d182e;
+            border-radius: 50%;
+            z-index: 20;
+        }
+
+        /* Desktop: ritagli verticali */
+        @media (min-width: 768px) {
+            .ticket-notch-top {
+                top: -14px;
+                right: 28%;
+                transform: translateX(50%);
+            }
+            .ticket-notch-bottom {
+                bottom: -14px;
+                right: 28%;
+                transform: translateX(50%);
+            }
+            .ticket-divider {
+                border-right: 2px dashed #CBD5E1;
+            }
+        }
+
+        /* Mobile: ritagli orizzontali */
+        @media (max-width: 767px) {
+            .ticket-notch-top {
+                left: -14px;
+                bottom: 245px;
+            }
+            .ticket-notch-bottom {
+                right: -14px;
+                bottom: 245px;
+            }
+            .ticket-divider {
+                border-bottom: 2px dashed #CBD5E1;
+            }
+        }
+
+        /* Campi modificabili con feedback visivo */
+        [contenteditable="true"] {
+            border-bottom: 1px dashed transparent;
+            transition: all 0.2s ease;
+            border-radius: 4px;
+            padding: 0 4px;
+            margin: 0 -4px;
+        }
+        [contenteditable="true"]:hover {
+            background-color: rgba(212, 175, 55, 0.15);
+            border-bottom-color: #D4AF37;
+            cursor: text;
+        }
+        [contenteditable="true"]:focus {
+            outline: none;
+            background-color: rgba(212, 175, 55, 0.25);
+            border-bottom: 2px solid #D4AF37;
+        }
+
+        /* Pattern di sfondo sottile sul biglietto */
+        .ticket-pattern {
+            background-image: radial-gradient(#0F1C36 0.6px, transparent 0.6px);
+            background-size: 16px 16px;
+        }
+
+        /* Animazione aereo */
+        @keyframes floatPlane {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-4px) rotate(2deg); }
+        }
+        .animate-plane {
+            animation: floatPlane 3s ease-in-out infinite;
+        }
+
+        /* Stili specifici per la stampa */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .ticket-shadow {
+                box-shadow: none !important;
+                border: 2px solid #0F1C36 !important;
+            }
+            .ticket-notch-top, .ticket-notch-bottom {
+                background-color: white !important;
+                border: 2px solid #0F1C36 !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-gold-500 selection:text-navy-950 flex flex-col justify-between">
+
+    <!-- SCHERMATA INIZIALE DI SVELAMENTO (OVERLAY FESTOSO) -->
+    <div id="revealOverlay" class="fixed inset-0 z-50 bg-navy-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center transition-opacity duration-700">
+        <div class="max-w-lg w-full bg-navy-900 border-2 border-gold-500/60 rounded-3xl p-8 sm:p-10 shadow-2xl relative overflow-hidden">
+            <!-- Decorazioni angolari -->
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-gold-500/10 rounded-full blur-2xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-gold-500/10 rounded-full blur-2xl"></div>
+
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 text-navy-950 text-3xl mb-6 shadow-lg animate-bounce">
+                <i class="fa-solid fa-gift"></i>
+            </div>
+
+            <span class="uppercase tracking-[0.25em] text-gold-400 text-xs font-bold block mb-2">
+                Edizione Speciale 30° Compleanno
+            </span>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-white mb-4 leading-tight">
+                Un Regalo Indimenticabile ti Aspetta!
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base mb-8 leading-relaxed">
+                I 30 anni portano saggezza, maturità... e qualche pensiero davanti allo specchio. Abbiamo prenotato il tuo futuro!
+            </p>
+
+            <button id="revealBtn" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-gold-400 via-gold-500 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-navy-950 font-extrabold rounded-2xl shadow-xl shadow-gold-500/20 transform transition hover:scale-105 active:scale-95 flex items-center justify-center gap-3 mx-auto text-base sm:text-lg cursor-pointer">
+                <i class="fa-solid fa-plane-departure"></i>
+                <span>Svela il Tuo Biglietto VIP</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- CONTENUTO PRINCIPALE -->
+    <main class="container mx-auto px-4 py-8 sm:py-12 max-w-5xl flex-grow flex flex-col items-center justify-center">
+        
+        <!-- INTESTAZIONE FESTOSA -->
+        <header class="text-center mb-8 sm:mb-10 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold-500/15 border border-gold-500/40 text-gold-300 text-xs sm:text-sm font-semibold tracking-wider uppercase mb-4">
+                <i class="fa-solid fa-crown text-gold-400"></i>
+                <span>Operazione Rinascita Capillare</span>
+                <i class="fa-solid fa-crown text-gold-400"></i>
+            </div>
+            <h1 class="font-serif text-3xl sm:text-5xl font-bold text-white tracking-tight mb-3">
+                Buon 30° Compleanno!
+            </h1>
+            <p class="text-gold-400 font-semibold text-lg sm:text-2xl tracking-wide flex items-center justify-center gap-3">
+                <i class="fa-solid fa-scissors text-sm opacity-80"></i>
+                <span>Missione: Chioma da Re</span>
+                <i class="fa-solid fa-comb text-sm opacity-80"></i>
+            </p>
+            <p class="text-slate-400 text-xs sm:text-sm mt-3 no-print">
+                <i class="fa-solid fa-pen-to-square text-gold-400 mr-1"></i>
+                Suggerimento: Clicca sul <strong>Nome Passeggero</strong> o sulla <strong>Data</strong> direttamente sul biglietto per personalizzarli!
+            </p>
+        </header>
+
+        <!-- CARTA D'IMBARCO (BOARDING PASS) -->
+        <section id="boardingPass" class="w-full bg-white text-navy-950 rounded-3xl ticket-shadow overflow-hidden relative transition-all duration-500">
+            
+            <!-- Tacche laterali del biglietto -->
+            <div class="ticket-notch-top"></div>
+            <div class="ticket-notch-bottom"></div>
+
+            <!-- BARRA SUPERIORE COMPAGNIA AEREA -->
+            <div class="bg-navy-900 text-white px-6 py-4 sm:px-8 sm:py-5 flex flex-wrap items-center justify-between gap-4 border-b-4 border-gold-500">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-950 text-xl shadow-md">
+                        <i class="fa-solid fa-plane-up"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold tracking-wider text-lg sm:text-xl text-white">TURKISH HAIRLINES</span>
+                            <span class="bg-gold-500 text-navy-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">VIP</span>
+                        </div>
+                        <p class="text-xs text-gold-300 tracking-widest uppercase font-medium">Boarding Pass • Carta d'Imbarco</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 bg-navy-800/80 px-4 py-2 rounded-xl border border-gold-500/30">
+                    <i class="fa-solid fa-gem text-gold-400"></i>
+                    <span class="text-xs sm:text-sm font-bold tracking-wider text-gold-300 uppercase">Follicle First Class</span>
+                </div>
+            </div>
+
+            <!-- CORPO DEL BIGLIETTO (GRID RESPONSIVE) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 relative ticket-pattern">
+                
+                <!-- SEZIONE PRINCIPALE SINISTRA (8/12 colonne su desktop) -->
+                <div class="md:col-span-8 p-6 sm:p-8 ticket-divider flex flex-col justify-between bg-white/95">
+                    
+                    <!-- Rotta Aerea: VCE -> IST -->
+                    <div class="flex items-center justify-between gap-2 sm:gap-6 mb-8 pb-6 border-b border-slate-200">
+                        <div class="text-left">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">Partenza</span>
+                            <div class="text-4xl sm:text-5xl font-black text-navy-900 tracking-tight font-mono">VCE</div>
+                            <div class="text-xs sm:text-sm font-semibold text-slate-600 mt-1">Venezia Marco Polo</div>
+                            <div class="text-[11px] text-slate-400">Italia 🇮🇹</div>
+                        </div>
+
+                        <!-- Icona Aereo Animata -->
+                        <div class="flex-grow flex flex-col items-center px-2">
+                            <span class="text-[11px] font-mono font-bold text-gold-600 uppercase tracking-widest mb-1">Volo Diretto</span>
+                            <div class="w-full flex items-center gap-2">
+                                <div class="h-[2px] flex-grow bg-gradient-to-r from-slate-200 via-gold-500 to-gold-500"></div>
+                                <i class="fa-solid fa-plane text-gold-500 text-xl sm:text-2xl animate-plane"></i>
+                                <div class="h-[2px] flex-grow bg-gradient-to-l from-slate-200 via-gold-500 to-gold-500"></div>
+                            </div>
+                            <span class="text-[11px] text-slate-400 mt-1 font-mono">2h 35m • Solo Andata verso il Futuro</span>
+                        </div>
+
+                        <div class="text-right">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">Destinazione</span>
+                            <div class="text-4xl sm:text-5xl font-black text-navy-900 tracking-tight font-mono">IST</div>
+                            <div class="text-xs sm:text-sm font-semibold text-slate-600 mt-1">Istanbul Airport</div>
+                            <div class="text-[11px] text-slate-400">Turchia 🇹🇷</div>
+                        </div>
+                    </div>
+
+                    <!-- Dettagli Passeggero e Volo -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-y-5 gap-x-4 mb-6">
+                        <div class="col-span-2 sm:col-span-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                                Passeggero <i class="fa-solid fa-pen text-[9px] text-gold-600 ml-1 no-print"></i>
+                            </span>
+                            <div id="passengerName" contenteditable="true" spellcheck="false" class="text-lg sm:text-xl font-extrabold text-navy-900 uppercase tracking-wide mt-0.5">
+                                IL FESTEGGIATO (30 ANNI)
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Volo N°</span>
+                            <div class="text-base sm:text-lg font-mono font-bold text-navy-900 mt-0.5">TH 3030</div>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                                Data Partenza <i class="fa-solid fa-pen text-[9px] text-gold-600 ml-1 no-print"></i>
+                            </span>
+                            <div id="flightDate" contenteditable="true" spellcheck="false" class="text-sm sm:text-base font-mono font-bold text-navy-900 mt-0.5">
+                                12 DIC 2026
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Gate Imbarco</span>
+                            <div class="text-sm sm:text-base font-mono font-bold text-gold-600 mt-0.5">HAIR-01</div>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Posto Assegnato</span>
+                            <div class="text-sm sm:text-base font-mono font-bold text-navy-900 mt-0.5">1A • VIP FOLLICOLI</div>
+                        </div>
+                    </div>
+
+                    <!-- Pacchetto All-Inclusive Box -->
+                    <div class="bg-navy-900/5 border border-navy-900/15 rounded-2xl p-4 flex items-start sm:items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-navy-900 text-gold-400 flex items-center justify-center shrink-0 text-lg">
+                            <i class="fa-solid fa-scissors"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-widest text-gold-600 block">Pacchetto Regalo Incluso</span>
+                            <p class="text-xs sm:text-sm font-bold text-navy-900">
+                                Volo A/R + Transfer VIP + Trapianto di Capelli (All-Inclusive)
+                            </p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">
+                                Garanzia 3.500 Bulbi • Kit Shampoo & Fascia Nera Omaggio
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- SEZIONE DESTRA / TALLONCINO (4/12 colonne su desktop) -->
+                <div class="md:col-span-4 p-6 sm:p-8 bg-slate-50/95 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                            <span class="font-extrabold text-xs tracking-wider uppercase text-navy-900">Ricevuta Passeggero</span>
+                            <span class="font-mono text-xs font-bold text-gold-600">VCE ➔ IST</span>
+                        </div>
+
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <span class="text-slate-400 uppercase font-bold block text-[10px]">Passeggero</span>
+                                <span id="stubPassengerName" class="font-bold text-navy-900 uppercase">IL FESTEGGIATO (30 ANNI)</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <span class="text-slate-400 uppercase font-bold block text-[10px]">Volo</span>
+                                    <span class="font-mono font-bold text-navy-900">TH 3030</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 uppercase font-bold block text-[10px]">Posto</span>
+                                    <span class="font-mono font-bold text-navy-900">1A-VIP</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <span class="text-slate-400 uppercase font-bold block text-[10px]">Imbarco</span>
+                                    <span class="font-mono font-bold text-navy-900">09:30</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 uppercase font-bold block text-[10px]">Status</span>
+                                    <span class="font-bold text-emerald-600">CONFERMATO</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Codice a barre fittizio decorativo + Timbro -->
+                    <div class="mt-6 pt-4 border-t border-slate-200 flex flex-col items-center">
+                        <!-- Timbro Circolare 30° Compleanno -->
+                        <div class="mb-3 px-3 py-1 border-2 border-gold-500 rounded-lg text-gold-600 font-black text-[11px] uppercase tracking-widest transform -rotate-2">
+                            ★ 100% PAGATO DAGLI AMICI ★
+                        </div>
+                        
+                        <!-- Barcode SVG -->
+                        <svg class="w-full h-11 text-navy-900" viewBox="0 0 200 40" fill="currentColor">
+                            <rect x="2" y="0" width="3" height="40"/>
+                            <rect x="8" y="0" width="1" height="40"/>
+                            <rect x="12" y="0" width="4" height="40"/>
+                            <rect x="19" y="0" width="2" height="40"/>
+                            <rect x="25" y="0" width="1" height="40"/>
+                            <rect x="29" y="0" width="5" height="40"/>
+                            <rect x="37" y="0" width="2" height="40"/>
+                            <rect x="42" y="0" width="3" height="40"/>
+                            <rect x="48" y="0" width="1" height="40"/>
+                            <rect x="53" y="0" width="4" height="40"/>
+                            <rect x="60" y="0" width="2" height="40"/>
+                            <rect x="65" y="0" width="1" height="40"/>
+                            <rect x="70" y="0" width="3" height="40"/>
+                            <rect x="76" y="0" width="5" height="40"/>
+                            <rect x="84" y="0" width="1" height="40"/>
+                            <rect x="89" y="0" width="2" height="40"/>
+                            <rect x="94" y="0" width="4" height="40"/>
+                            <rect x="102" y="0" width="2" height="40"/>
+                            <rect x="107" y="0" width="1" height="40"/>
+                            <rect x="112" y="0" width="3" height="40"/>
+                            <rect x="118" y="0" width="2" height="40"/>
+                            <rect x="124" y="0" width="5" height="40"/>
+                            <rect x="132" y="0" width="1" height="40"/>
+                            <rect x="136" y="0" width="3" height="40"/>
+                            <rect x="142" y="0" width="2" height="40"/>
+                            <rect x="148" y="0" width="4" height="40"/>
+                            <rect x="155" y="0" width="1" height="40"/>
+                            <rect x="160" y="0" width="3" height="40"/>
+                            <rect x="166" y="0" width="2" height="40"/>
+                            <rect x="172" y="0" width="5" height="40"/>
+                            <rect x="180" y="0" width="2" height="40"/>
+                            <rect x="185" y="0" width="1" height="40"/>
+                            <rect x="190" y="0" width="4" height="40"/>
+                            <rect x="196" y="0" width="2" height="40"/>
+                        </svg>
+                        <span class="font-mono text-[10px] tracking-[0.25em] text-slate-400 mt-1">TH-30Y-VCE-IST-2026</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- PULSANTI DI AZIONE (STAMPA / CORIANDOLI / CONDIVIDI QR CODE) -->
+        <div class="mt-8 flex flex-wrap items-center justify-center gap-4 w-full no-print">
+            <button id="qrBtn" class="px-6 py-3.5 bg-gradient-to-r from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-navy-950 font-bold rounded-2xl shadow-lg shadow-gold-500/20 transition transform hover:-translate-y-0.5 flex items-center gap-2.5 cursor-pointer">
+                <i class="fa-solid fa-qrcode text-lg"></i>
+                <span>Mostra QR Code per condividerlo</span>
+            </button>
+
+            <button id="printBtn" class="px-6 py-3.5 bg-navy-800 hover:bg-navy-700 text-white border border-gold-500/40 font-semibold rounded-2xl shadow-lg transition transform hover:-translate-y-0.5 flex items-center gap-2.5 cursor-pointer">
+                <i class="fa-solid fa-print text-gold-400"></i>
+                <span>Stampa / Salva PDF</span>
+            </button>
+
+            <button id="confettiBtn" class="px-5 py-3.5 bg-navy-800 hover:bg-navy-700 text-gold-300 border border-slate-700 font-semibold rounded-2xl shadow-lg transition transform hover:-translate-y-0.5 flex items-center gap-2 cursor-pointer" title="Lancia altri coriandoli">
+                <i class="fa-solid fa-champagne-glasses"></i>
+                <span>Festeggia!</span>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- MODALE QR CODE -->
+    <div id="qrModal" class="fixed inset-0 z-50 bg-navy-950/85 backdrop-blur-sm hidden items-center justify-center p-4 no-print">
+        <div class="bg-white text-navy-950 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-4 border-gold-500 relative text-center transform transition-all">
+            <button id="closeQrBtn" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-navy-900 text-gold-400 text-xl mb-3">
+                <i class="fa-solid fa-qrcode"></i>
+            </div>
+
+            <h3 class="font-serif text-2xl font-bold text-navy-900 mb-1">QR Code del Biglietto</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mb-5">
+                Inquadra questo codice con la fotocamera dello smartphone per aprire direttamente questa pagina!
+            </p>
+
+            <!-- Contenitore dove verrà renderizzato il vero QR Code -->
+            <div class="bg-slate-50 p-5 rounded-2xl border-2 border-dashed border-gold-500/60 inline-flex flex-col items-center justify-center mx-auto mb-5">
+                <div id="qrcodeContainer" class="bg-white p-2 rounded-xl shadow-sm"></div>
+                <span class="text-[10px] font-mono font-bold text-navy-900 uppercase tracking-widest mt-3">
+                    VCE ➔ IST • 30° COMPLEANNO
+                </span>
+            </div>
+
+            <!-- URL corrente + Copia Link -->
+            <div class="flex items-center gap-2 bg-slate-100 p-2 rounded-xl border border-slate-200 mb-4">
+                <input id="currentUrlInput" type="text" readonly class="bg-transparent text-xs text-slate-600 font-mono w-full focus:outline-none px-2" value="">
+                <button id="copyUrlBtn" class="px-3 py-1.5 bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold rounded-lg shrink-0 transition cursor-pointer">
+                    Copia Link
+                </button>
+            </div>
+            <p id="copyFeedback" class="text-xs text-emerald-600 font-semibold h-4 mb-2"></p>
+
+            <button id="downloadQrBtn" class="w-full py-3 bg-gradient-to-r from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-navy-950 font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-download"></i>
+                <span>Scarica Immagine QR Code</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="text-center py-6 text-slate-500 text-xs no-print">
+        <p>Turkish Hairlines • Compagnia Ufficiale dei Nuovi Trentenni ✈️</p>
+    </footer>
+
+    <!-- LOGICA JAVASCRIPT -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const revealOverlay = document.getElementById('revealOverlay');
+            const revealBtn = document.getElementById('revealBtn');
+            const confettiBtn = document.getElementById('confettiBtn');
+            const printBtn = document.getElementById('printBtn');
+            const qrBtn = document.getElementById('qrBtn');
+            const qrModal = document.getElementById('qrModal');
+            const closeQrBtn = document.getElementById('closeQrBtn');
+            const qrcodeContainer = document.getElementById('qrcodeContainer');
+            const currentUrlInput = document.getElementById('currentUrlInput');
+            const copyUrlBtn = document.getElementById('copyUrlBtn');
+            const copyFeedback = document.getElementById('copyFeedback');
+            const downloadQrBtn = document.getElementById('downloadQrBtn');
+
+            const passengerName = document.getElementById('passengerName');
+            const stubPassengerName = document.getElementById('stubPassengerName');
+            const flightDate = document.getElementById('flightDate');
+
+            // 1. Funzione per lanciare coriandoli oro e blu
+            function fireConfetti() {
+                if (typeof confetti === 'function') {
+                    const colors = ['#D4AF37', '#F3D98B', '#0F1C36', '#FFFFFF'];
+                    confetti({
+                        particleCount: 80,
+                        spread: 70,
+                        origin: { y: 0.6 },
+                        colors: colors
+                    });
+                    setTimeout(() => {
+                        confetti({
+                            particleCount: 50,
+                            angle: 60,
+                            spread: 55,
+                            origin: { x: 0 },
+                            colors: colors
+                        });
+                        confetti({
+                            particleCount: 50,
+                            angle: 120,
+                            spread: 55,
+                            origin: { x: 1 },
+                            colors: colors
+                        });
+                    }, 250);
+                }
+            }
+
+            // Controlla se l'URL ha già ?open=1 (utile quando si apre direttamente dal QR Code)
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('open') === '1') {
+                revealOverlay.style.display = 'none';
+                setTimeout(fireConfetti, 400);
+            }
+
+            // 2. Svela il biglietto al click
+            revealBtn.addEventListener('click', () => {
+                revealOverlay.classList.add('opacity-0');
+                setTimeout(() => {
+                    revealOverlay.style.display = 'none';
+                    fireConfetti();
+                }, 600);
+            });
+
+            confettiBtn.addEventListener('click', fireConfetti);
+
+            // 3. Sincronizza il nome passeggero tra corpo principale e talloncino
+            passengerName.addEventListener('input', () => {
+                stubPassengerName.textContent = passengerName.textContent.trim() || 'IL FESTEGGIATO';
+            });
+
+            // Impedisce "Invio" nei campi contenteditable
+            [passengerName, flightDate].forEach(el => {
+                el.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        el.blur();
+                    }
+                });
+            });
+
+            // 4. Stampa / Salva PDF
+            printBtn.addEventListener('click', () => {
+                window.print();
+            });
+
+            // 5. Generazione QR Code reale collegato all'URL della pagina
+            let qrGenerated = false;
+
+            function getShareableUrl() {
+                // Costruisce l'URL corrente aggiungendo ?open=1 così chi scansiona vede subito il biglietto con i coriandoli
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('open', '1');
+                    return url.toString();
+                } catch (e) {
+                    return window.location.href;
+                }
+            }
+
+            qrBtn.addEventListener('click', () => {
+                const shareUrl = getShareableUrl();
+                currentUrlInput.value = shareUrl;
+                copyFeedback.textContent = '';
+
+                if (!qrGenerated) {
+                    qrcodeContainer.innerHTML = '';
+                    new QRCode(qrcodeContainer, {
+                        text: shareUrl,
+                        width: 210,
+                        height: 210,
+                        colorDark: "#0F1C36",
+                        colorLight: "#FFFFFF",
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+                    qrGenerated = true;
+                }
+
+                qrModal.classList.remove('hidden');
+                qrModal.classList.add('flex');
+            });
+
+            closeQrBtn.addEventListener('click', () => {
+                qrModal.classList.add('hidden');
+                qrModal.classList.remove('flex');
+            });
+
+            qrModal.addEventListener('click', (e) => {
+                if (e.target === qrModal) {
+                    qrModal.classList.add('hidden');
+                    qrModal.classList.remove('flex');
+                }
+            });
+
+            // Copia Link negli appunti (compatibile con iFrame)
+            copyUrlBtn.addEventListener('click', () => {
+                currentUrlInput.select();
+                currentUrlInput.setSelectionRange(0, 99999);
+                try {
+                    document.execCommand('copy');
+                    copyFeedback.textContent = '✓ Link copiato negli appunti!';
+                } catch (err) {
+                    copyFeedback.textContent = 'Seleziona il link qui sopra e copialo.';
+                }
+            });
+
+            // Scarica immagine PNG del QR Code
+            downloadQrBtn.addEventListener('click', () => {
+                const canvas = qrcodeContainer.querySelector('canvas');
+                const img = qrcodeContainer.querySelector('img');
+                let dataUrl = '';
+
+                if (canvas) {
+                    dataUrl = canvas.toDataURL('image/png');
+                } else if (img) {
+                    dataUrl = img.src;
+                }
+
+                if (dataUrl) {
+                    const link = document.createElement('a');
+                    link.href = dataUrl;
+                    link.download = 'QRCode-Biglietto-Turchia-30Anni.png';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
